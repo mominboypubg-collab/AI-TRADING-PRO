@@ -1,53 +1,21 @@
-name: AI TRADING PRO APK Build
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: Build Android APK
-    runs-on: ubuntu-22.04
-    timeout-minutes: 90
-
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            python3-pip python3-venv python3-dev \
-            git zip unzip wget curl \
-            build-essential autoconf automake libtool \
-            pkg-config zlib1g-dev libncurses5-dev \
-            libncursesw5-dev libsqlite3-dev \
-            cmake libffi-dev libssl-dev libltdl-dev
-
       - name: Install Android SDK packages
         run: |
-          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          SDKMANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          SDK="/usr/local/lib/android/sdk"
+
+          SDKMANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | head -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager topilmadi"
+            echo "ERROR: sdkmanager topilmadi"
             exit 1
           fi
 
+          CMDLINE_DIR="$(dirname "$(dirname "$SDKMANAGER")")"
+
           echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+
+          rm -rf "$SDK/tools"
+          ln -s "$CMDLINE_DIR" "$SDK/tools"
 
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
 
@@ -57,29 +25,6 @@ jobs:
             "build-tools;35.0.0"
 
           test -f "$SDK/build-tools/35.0.0/aidl"
-          echo "AIDL tayyor"
+          test -f "$SDK/tools/bin/sdkmanager"
 
-      - name: Setup Python
-        run: |
-          python3 -m venv .venv
-          source .venv/bin/activate
-          pip install --upgrade pip setuptools wheel
-          pip install cython==0.29.36
-          pip install buildozer
-
-      - name: Check files
-        run: |
-          test -f app/main.py
-          test -f buildozer.spec
-
-      - name: Build APK
-        run: |
-          source .venv/bin/activate
-          buildozer android debug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AI-TRADING-PRO-APK
-          path: bin/*.apk
-          if-no-files-found: error
+          echo "SDK va AIDL tayyor"
