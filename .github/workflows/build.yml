@@ -1,5 +1,4 @@
 
-
 name: AI TRADING PRO APK Build
 
 on:
@@ -33,28 +32,44 @@ jobs:
           sudo apt-get install -y \
             python3-pip \
             python3-venv \
+            python3-dev \
             git zip unzip \
+            wget curl \
+            patch \
             build-essential \
             autoconf automake libtool \
             pkg-config zlib1g-dev \
             libncurses5-dev libncursesw5-dev \
+            libsqlite3-dev \
             cmake libffi-dev libssl-dev \
             libltdl-dev
 
       - name: Setup Python environment
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install --upgrade pip setuptools wheel
-          .venv/bin/pip install buildozer cython==0.29.36
+          source .venv/bin/activate
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install cython==0.29.36
+          python -m pip install buildozer
 
       - name: Check project files
         run: |
           test -f app/main.py
           test -f buildozer.spec
+          echo "Project files found"
+
+      - name: Check Cython
+        run: |
+          source .venv/bin/activate
+          which cython
+          cython --version
 
       - name: Build APK
         run: |
-          .venv/bin/buildozer android debug
+          source .venv/bin/activate
+          python -m pip install cython==0.29.36
+          which cython
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
