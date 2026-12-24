@@ -23,11 +23,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
+          java-version: '17     
+          - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-
+        with:
+          cmdline-tools-version: 9477386
       - name: Fix SDK Manager path
         run: |
           SDK="/usr/local/lib/android/sdk"
