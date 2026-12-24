@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-22.04
     timeout-minutes: 120
 
@@ -23,23 +24,23 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17     
-          - name: Setup Android SDK
+          java-version: '17'
+
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: 9477386
-      - name: Fix SDK Manager path
+
+      - name: Fix Android SDK paths
         run: |
-          SDK="/usr/local/lib/android/sdk"
+          SDK="$ANDROID_SDK_ROOT"
 
           echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
 
           SDKMANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | head -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager topilmadi"
-            find "$SDK" -maxdepth 5 -type f -name sdkmanager
+            echo "SDKMANAGER TOPILMADI"
             exit 1
           fi
 
@@ -56,7 +57,7 @@ jobs:
           test -f "$SDK/tools/bin/sdkmanager"
           test -f "$SDK/build-tools/35.0.0/aidl"
 
-          echo "SDK MANAGER VA AIDL TAYYOR"
+          echo "ANDROID SDK TAYYOR"
 
       - name: Install dependencies
         run: |
@@ -65,9 +66,10 @@ jobs:
             git zip unzip patch \
             python3-pip python3-venv python3-dev \
             build-essential autoconf automake libtool \
-            pkg-config zlib1g-dev libncurses5-dev \
-            libncursesw5-dev libffi-dev libssl-dev \
-            libsqlite3-dev libltdl-dev cmake
+            pkg-config zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libffi-dev libssl-dev libsqlite3-dev \
+            libltdl-dev cmake
 
       - name: Setup Buildozer
         run: |
@@ -77,10 +79,11 @@ jobs:
           pip install Cython==0.29.36
           pip install buildozer
 
-      - name: Check files
+      - name: Check project files
         run: |
           test -f buildozer.spec
           test -f app/main.py
+          echo "PROJECT FILES OK"
 
       - name: Build APK
         run: |
