@@ -96,6 +96,15 @@ class AITradingProApp(App):
         self.toggle_btn = button("Avto savdo: O'CHIQ", CARD, self.toggle)
         robot.add_widget(self.toggle_btn)
         self.signals = {}
+
+
+
+
+
+
+
+
+                robot.add_widget(button("BACKTEST (tanlangan tanga)", CARD, self.test))
         for c in COINS:
             self.signals[c] = label(c + ": hisoblanmoqda...", 14, WHITE, 70)
             robot.add_widget(self.signals[c])
