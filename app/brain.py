@@ -79,3 +79,26 @@ def decide(candles, balance=10000):
         size = min(balance, balance * 0.01 / (1.5 * atr / price))
         text += f"\nSL {stop:.4f}  TP {target:.4f}  hajm {size:.0f}$"
     return signal, text
+def backtest(candles):
+    trades, wins, total, pos = 0, 0, 0.0, None
+    for i in range(100, len(candles)):
+        o, h, l = (float(candles[i][n]) for n in (1, 2, 3))
+        if pos is None:
+            signal, text = decide(candles[i - 100:i])
+            if signal != "LONG":
+                continue
+            words = text.split()
+            stop = float(words[words.index("SL") + 1])
+            target = float(words[words.index("TP") + 1])
+            if not stop < o < target:
+                continue
+            pos = (o, stop, target)
+        entry, stop, target = pos
+        if l <= stop or h >= target:
+            price = min(o, stop) if l <= stop else target
+            result = 100 * (0.999 * 0.999 * price / entry - 1)
+            total += result
+            trades += 1
+            wins += result > 0
+            pos = None
+    return trades, wins, total
