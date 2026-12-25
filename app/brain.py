@@ -38,12 +38,13 @@ def strategies(o, h, l, c, v):
     r = rsi(c)
     e9, e21 = ema_list(c, 9)[-1], ema_list(c, 21)[-1]
     e20, e50 = ema_list(c, 20)[-1], ema_list(c, 50)[-1]
+    signal_line = ema_list(macd, 9)[-1]
     return [
         side(e9 > e21, e9 < e21),
         side(e20 > e50, e20 < e50),
         side(sma(c, 10) > sma(c, 30), sma(c, 10) < sma(c, 30)),
         side(p > sma(c, 50), p < sma(c, 50)),
-        side(macd[-1] > ema_list(macd, 9)[-1], macd[-1] < ema_list(macd, 9)[-1]),
+        side(macd[-1] > signal_line, macd[-1] < signal_line),
         side(r > 55, r < 45),
         side(r < 30, r > 70),
         side(p < mid - 2 * dev, p > mid + 2 * dev),
@@ -58,34 +59,31 @@ def strategies(o, h, l, c, v):
 
 
 def decide(candles, balance=10000):
-    # Scanner agent: ma'lumotni ajratadi
     o, h, l, c, v = ([float(k[i]) for k in candles] for i in range(1, 6))
-    # Analyst + Strategy agent: 15 ta ovoz
     votes = strategies(o, h, l, c, v)
     buy, sell = votes.count(1), votes.count(-1)
-    # Signal agent
     signal = "LONG" if buy - sell >= 5 else "SHORT" if sell - buy >= 5 else "KUTISH"
-    # Guard agent: bozor juda keskin bo'lsa kutadi
     atr = sum(max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1]))
               for i in range(-14, 0)) / 14
     price = c[-1]
     if atr / price > 0.03:
         signal = "KUTISH"
     text = f"{signal}  (ha {buy} / yo'q {sell})"
-    # Risk + Position agent: 1% xavf
     if signal != "KUTISH" and atr > 0:
         s = 1 if signal == "LONG" else -1
         stop, target = price - s * 1.5 * atr, price + s * 3 * atr
         size = min(balance, balance * 0.01 / (1.5 * atr / price))
         text += f"\nSL {stop:.4f}  TP {target:.4f}  hajm {size:.0f}$"
     return signal, text
+
+
 def backtest(candles):
     trades, wins, total, pos = 0, 0, 0.0, None
     for i in range(100, len(candles)):
         o, h, l = (float(candles[i][n]) for n in (1, 2, 3))
         if pos is None:
             signal, text = decide(candles[i - 100:i])
-            if signal != "LONG":
+            if signal != "LONG" or "SL" not in text:
                 continue
             words = text.split()
             stop = float(words[words.index("SL") + 1])
