@@ -95,18 +95,10 @@ class AITradingProApp(App):
         robot = self.page("robot", "AI Robot: 8 agent, 15 strategiya")
         self.toggle_btn = button("Avto savdo: O'CHIQ", CARD, self.toggle)
         robot.add_widget(self.toggle_btn)
+        robot.add_widget(button("BACKTEST (tanlangan tanga)", CARD, self.test))
         self.signals = {}
-
-
-
-
-
-
-
-
-                robot.add_widget(button("BACKTEST (tanlangan tanga)", CARD, self.test))
         for c in COINS:
-            self.signals[c] = label(c + ": hisoblanmoqda...", 14, WHITE, 70)
+            self.signals[c] = label(c + ": hisoblanmoqda...", 14, WHITE, 62)
             robot.add_widget(self.signals[c])
         self.log = label("Robot faqat ilova ochiqligida ishlaydi", 13)
         robot.add_widget(self.log)
@@ -181,7 +173,6 @@ class AITradingProApp(App):
         self.status.text = "Binance bilan aloqa yo'q"
         self.busy = False
 
-    # Trade monitor: stop-loss va take-profit nazorati
     def monitor(self):
         for coin, (stop, target) in list(self.acc["stops"].items()):
             price = self.prices.get(coin)
@@ -211,10 +202,9 @@ class AITradingProApp(App):
         if self.auto and signal == "LONG":
             self.execute(coin, text)
 
-    # Executor agent: faqat demo
     def execute(self, coin, text):
         price = self.prices.get(coin)
-        if (not price or time.time() - self.updated > 10
+        if (not price or "SL" not in text or time.time() - self.updated > 10
                 or coin in self.acc["coins"] or self.acc["usdt"] < 100
                 or time.time() < self.cool.get(coin, 0)):
             return
@@ -286,6 +276,22 @@ class AITradingProApp(App):
             self.pnl.text = f"Foyda/zarar: {diff:+,.2f} USDT"
             self.pnl.color = GREEN if diff >= 0 else RED
 
+    def test(self):
+        coin = self.coin.text
+        self.log.text = coin + ": hisoblanmoqda..."
+
+        def run():
+            try:
+                data = get("klines", {"symbol": coin + "USDT",
+                                      "interval": "15m", "limit": 1000})
+                n, w, t = brain.backtest(data[:-1])
+                msg = f"{coin}: {n} savdo, {w} yutuq, natija {t:+.2f}$"
+            except Exception:
+                msg = "Backtest bajarilmadi"
+            Clock.schedule_once(lambda dt: setattr(self.log, "text", msg))
+
+        threading.Thread(target=run, daemon=True).start()
+
 
 if __name__ == "__main__":
-    AITradingProApp().run()
+    AITradingProApp().run() 
